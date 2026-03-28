@@ -32,7 +32,8 @@ Those files are stored here:
 Important:
 - the first time you use the app, it may download a large AI model
 - processing full movies can create large temporary files
-- if you keep using the app often, the `storage` folder can grow a lot
+- uploads and temp processing files are now cleaned automatically
+- finished jobs are removed when you restart the session, or automatically after a short timeout
 
 ## Step 1: Install Node.js
 
@@ -125,26 +126,28 @@ Things that help:
 - process one video at a time
 - do not use battery saver mode
 
-## Very Important: Clean Up Storage Sometimes
+## Storage Cleanup
 
 This app saves temporary and output files in:
 
 - [storage](/storage)
 
-If you do not clean it, your disk space can slowly disappear.
+This app now does most cleanup automatically:
 
-Good habit:
-- delete old files in `storage` every now and then
-- especially after processing movies or many large videos
+- uploaded source files are deleted after processing
+- temporary extracted audio is deleted after processing
+- failed jobs are cleaned shortly after the error
+- completed jobs are deleted when you press `Start Over`
+- completed jobs are also auto-removed after a short timeout if you leave the page open
 
-Safe cleanup steps:
+If you want a full manual reset:
 
 1. Close the app browser tab
 2. Stop the terminal by pressing `Ctrl + C`
 3. Open the [storage](/storage) folder
-4. Delete old files inside `uploads`, `outputs`, and other old temp files you no longer need
+4. Delete old files inside `uploads`, `outputs`, and other leftover temp files
 
-If you want a full reset, you can delete everything inside `storage`, but do not delete the project files outside it.
+Do not delete the project files outside `storage`.
 
 ## How To Start It Again Later
 

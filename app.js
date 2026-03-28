@@ -21,6 +21,8 @@ const mascotImg = document.getElementById('mascot-img');
 const bubbleIdle = document.getElementById('bubble-idle');
 const bubbleTalking = document.getElementById('bubble-talking');
 const bubbleDone = document.getElementById('bubble-done');
+const musicLevelSlider = document.getElementById('music-level-slider');
+const musicLevelValue = document.getElementById('music-level-value');
 
 const CHIBI_IDLE = mascotImg.src;
 const CHIBI_TALK = "/assets/mascot-talk.png";
@@ -30,6 +32,23 @@ let currentJobId = null;
 let pollHandle = null;
 let currentVideoUrl = '';
 let currentAudioUrl = '';
+
+function updateMusicLevelLabel() {
+  musicLevelValue.textContent = `${musicLevelSlider.value}%`;
+}
+
+async function cleanupCurrentJob() {
+  if (!currentJobId) return;
+
+  const jobId = currentJobId;
+  currentJobId = null;
+
+  try {
+    await fetch(`/api/jobs/${jobId}`, { method: 'DELETE' });
+  } catch (_error) {
+    // Best effort cleanup.
+  }
+}
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -118,7 +137,10 @@ uploadZone.addEventListener('drop', (event) => {
   if (file) handleFileSelect(file);
 });
 
+musicLevelSlider.addEventListener('input', updateMusicLevelLabel);
+
 removeBtn.addEventListener('click', () => {
+  cleanupCurrentJob();
   selectedFile = null;
   fileInput.value = '';
   fileSelected.style.display = 'none';
@@ -201,6 +223,7 @@ async function startProcessing() {
 
   const formData = new FormData();
   formData.append('video', selectedFile);
+  formData.append('musicLevel', musicLevelSlider.value);
 
   try {
     const response = await fetch('/api/process', {
@@ -241,7 +264,7 @@ processBtn.addEventListener('click', startProcessing);
 
 restartBtn.addEventListener('click', () => {
   stopPolling();
-  currentJobId = null;
+  cleanupCurrentJob();
   selectedFile = null;
   fileInput.value = '';
   fileSelected.style.display = 'none';
@@ -257,4 +280,5 @@ restartBtn.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
+updateMusicLevelLabel();
 setProgress(0, 'Waiting for a video...', 'Full-length movies are handled on the server.');

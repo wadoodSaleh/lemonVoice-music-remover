@@ -235,6 +235,43 @@
   }
   .remove-btn:hover { color: #e55; background: rgba(255,80,80,0.1); }
 
+  .mix-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mix-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .mix-label {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-dark);
+  }
+  .mix-value {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--leaf-green);
+    background: var(--mint-light);
+    border-radius: 999px;
+    padding: 6px 10px;
+    border: 1px solid rgba(90, 140, 62, 0.2);
+  }
+  .mix-slider {
+    width: 100%;
+    accent-color: var(--leaf-green);
+    cursor: pointer;
+  }
+  .mix-help {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-mid);
+    font-weight: 600;
+  }
+
   /* ─── PROCESS BUTTON ─── */
   .process-btn {
     width: 100%;
@@ -573,6 +610,20 @@
     <div class="error-box" id="error-box">
       <span>⚠️</span>
       <span id="error-msg">Something went wrong.</span>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎚️ Music Level</div>
+      <div class="mix-card">
+        <div class="mix-row">
+          <div class="mix-label">Background music in final video</div>
+          <div class="mix-value" id="music-level-value">0%</div>
+        </div>
+        <input class="mix-slider" id="music-level-slider" type="range" min="0" max="100" step="5" value="0" />
+        <div class="mix-help">
+          Move this right if you want some of the original background music back. Leave it at 0% for the most acapella-style result.
+        </div>
+      </div>
     </div>
 
     <!-- PROCESS BUTTON -->

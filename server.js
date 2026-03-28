@@ -28,6 +28,7 @@ const upload = multer({
 });
 
 const jobs = new Map();
+const JOB_RETENTION_MS = 10 * 60 * 1000;
 
 function createJob(filename) {
   const jobId = crypto.randomUUID();
@@ -37,7 +38,8 @@ function createJob(filename) {
     status: 'queued',
     progress: 0,
     label: 'Queued...',
-    step: 'Waiting to start.'
+    step: 'Waiting to start.',
+    cleanupTimer: null
   };
 
   jobs.set(jobId, job);
@@ -46,6 +48,57 @@ function createJob(filename) {
 
 function updateJob(job, patch) {
   Object.assign(job, patch);
+}
+
+function clearCleanupTimer(job) {
+  if (!job.cleanupTimer) return;
+  clearTimeout(job.cleanupTimer);
+  job.cleanupTimer = null;
+}
+
+function deleteFileIfPresent(filePath) {
+  if (!filePath) return;
+
+  try {
+    fs.unlinkSync(filePath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.warn(`Cleanup failed for ${filePath}:`, error.message);
+    }
+  }
+}
+
+function cleanupJobFiles(job, options = {}) {
+  const keepOutputs = options.keepOutputs === true;
+
+  deleteFileIfPresent(job.uploadPath);
+  deleteFileIfPresent(job.extractedAudioPath);
+  job.uploadPath = null;
+  job.extractedAudioPath = null;
+
+  if (!keepOutputs) {
+    deleteFileIfPresent(job.videoPath);
+    deleteFileIfPresent(job.audioPath);
+    job.videoPath = null;
+    job.audioPath = null;
+  }
+}
+
+function disposeJob(jobId, options = {}) {
+  const job = jobs.get(jobId);
+  if (!job) return false;
+
+  clearCleanupTimer(job);
+  cleanupJobFiles(job, options);
+  jobs.delete(jobId);
+  return true;
+}
+
+function scheduleJobDisposal(job, delayMs, options = {}) {
+  clearCleanupTimer(job);
+  job.cleanupTimer = setTimeout(() => {
+    disposeJob(job.id, options);
+  }, delayMs);
 }
 
 function looksLikeSurround(audioStream) {
@@ -167,6 +220,7 @@ function runCommand(command, args, options = {}) {
 }
 
 async function processVideo(job, inputPath) {
+  const musicLevel = Number.isFinite(job.musicLevel) ? job.musicLevel : 0;
   const metadata = await probeMedia(inputPath);
   const audioStream = metadata.streams?.find((stream) => stream.codec_type === 'audio');
 
@@ -179,6 +233,12 @@ async function processVideo(job, inputPath) {
   const videoPath = path.join(outputDir, `${job.id}-${safeBaseName}-vocals.mp4`);
   const audioPath = path.join(outputDir, `${job.id}-${safeBaseName}-vocals.wav`);
   const extractedAudioPath = path.join(outputDir, `${job.id}-${safeBaseName}-source.wav`);
+
+  updateJob(job, {
+    videoPath,
+    audioPath,
+    extractedAudioPath
+  });
 
   updateJob(job, {
     status: 'processing',
@@ -212,7 +272,7 @@ async function processVideo(job, inputPath) {
   updateJob(job, {
     progress: 25,
     label: 'Separating vocals...',
-    step: 'Running HDemucs so the output keeps vocals and removes the music bed.'
+    step: `Running HDemucs and keeping ${Math.round(musicLevel * 100)}% of the separated music bed.`
   });
 
   await runCommand(
@@ -223,6 +283,8 @@ async function processVideo(job, inputPath) {
       extractedAudioPath,
       '--output',
       audioPath,
+      '--music-level',
+      String(musicLevel),
       '--torch-home',
       torchCacheDir
     ],
@@ -308,11 +370,8 @@ async function processVideo(job, inputPath) {
     );
   }
 
-  try {
-    fs.unlinkSync(extractedAudioPath);
-  } catch (_error) {
-    // Best effort cleanup.
-  }
+  deleteFileIfPresent(extractedAudioPath);
+  job.extractedAudioPath = null;
 
   updateJob(job, {
     status: 'completed',
@@ -322,6 +381,8 @@ async function processVideo(job, inputPath) {
     videoPath,
     audioPath
   });
+
+  scheduleJobDisposal(job, JOB_RETENTION_MS);
 }
 
 app.get(['/', '/vocal-isolator.html'], (_req, res) => {
@@ -351,18 +412,26 @@ app.post('/api/process', upload.single('video'), async (req, res) => {
     return;
   }
 
+  const requestedMusicLevel = Number.parseFloat(req.body?.musicLevel ?? '0');
+  const musicLevel = Number.isFinite(requestedMusicLevel)
+    ? Math.max(0, Math.min(100, requestedMusicLevel)) / 100
+    : 0;
+
   const job = createJob(req.file.originalname || req.file.filename);
   updateJob(job, {
     uploadPath: req.file.path,
+    musicLevel,
     label: 'Queued...',
     step: 'Upload complete. Waiting for ffmpeg to start.'
   });
 
   processVideo(job, req.file.path).catch((error) => {
+    cleanupJobFiles(job);
     updateJob(job, {
       status: 'failed',
       error: error.message || 'Processing failed.'
     });
+    scheduleJobDisposal(job, 60 * 1000);
   });
 
   res.status(202).json({ jobId: job.id });
@@ -403,6 +472,23 @@ app.get('/api/jobs/:jobId/audio', (req, res) => {
   }
 
   res.download(job.audioPath, path.basename(job.audioPath));
+});
+
+app.delete('/api/jobs/:jobId', (req, res) => {
+  const job = jobs.get(req.params.jobId);
+  if (!job) {
+    res.status(404).json({ error: 'Job not found.' });
+    return;
+  }
+
+  if (job.status === 'processing' || job.status === 'queued') {
+    res.status(409).json({ error: 'Job is still processing.' });
+    return;
+  }
+
+  disposeJob(req.params.jobId);
+
+  res.status(204).end();
 });
 
 app.listen(port, () => {

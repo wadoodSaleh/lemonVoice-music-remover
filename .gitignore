@@ -1,3 +1,4 @@
 node_modules/
 storage/
 __pycache__/
+/android-local-app/
