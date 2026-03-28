@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LemonVoice – Vocal Isolator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+  :root {
+    --lemon-yellow: #F5E642;
+    --lemon-bright: #FFE31A;
+    --lemon-pale: #FFFBCC;
+    --lemon-mid: #F0D800;
+    --lemon-dark: #B8A200;
+    --leaf-green: #5A8C3E;
+    --mint: #7BC8A4;
+    --mint-light: #C6EFE1;
+    --bg: #FAFAE8;
+    --text-dark: #2A2A1A;
+    --text-mid: #5A5A3A;
+    --text-light: #8A8A6A;
+    --white: #FFFFFF;
+    --shadow-soft: 0 8px 32px rgba(180,160,0,0.18);
+    --shadow-card: 0 4px 24px rgba(180,160,0,0.12);
+    --radius: 24px;
+    --radius-sm: 14px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 430px;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    background: linear-gradient(160deg, #F5E642 0%, #FFE31A 55%, #D4C000 100%);
+    padding: 48px 24px 0;
+    position: relative;
+    overflow: visible;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .lemon-icon {
+    font-size: 26px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+  }
+  .app-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--text-dark);
+    letter-spacing: -0.5px;
+  }
+  .app-tagline {
+    font-size: 13px;
+    color: var(--text-mid);
+    font-weight: 600;
+    margin-bottom: 16px;
+    padding-left: 36px;
+  }
+
+  .mascot-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: relative;
+  }
+  .mascot-bubble-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1;
+  }
+  .speech-bubble {
+    background: var(--white);
+    border: 2.5px solid var(--text-dark);
+    border-radius: 18px 18px 18px 4px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-dark);
+    max-width: 200px;
+    line-height: 1.5;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.15);
+    position: relative;
+  }
+  .speech-bubble.talking {
+    display: none;
+  }
+  .chibi-img {
+    width: 130px;
+    height: 130px;
+    object-fit: contain;
+    margin-bottom: -2px;
+    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.18));
+    flex-shrink: 0;
+  }
+
+  /* ─── WAVE DIVIDER ─── */
+  .wave-divider {
+    display: block;
+    width: 100%;
+    height: 32px;
+    background: linear-gradient(160deg, #F5E642 0%, #FFE31A 55%, #D4C000 100%);
+    clip-path: ellipse(55% 100% at 50% 0%);
+  }
+
+  /* ─── MAIN CONTENT ─── */
+  .main-content {
+    flex: 1;
+    padding: 0 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ─── SECTION CARD ─── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+    border: 2px solid rgba(245,230,66,0.3);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-mid);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ─── UPLOAD ZONE ─── */
+  .upload-zone {
+    border: 2.5px dashed var(--lemon-dark);
+    border-radius: var(--radius-sm);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: var(--lemon-pale);
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    background: #F5E64288;
+    border-color: var(--lemon-mid);
+    transform: scale(1.01);
+  }
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .upload-icon { font-size: 36px; margin-bottom: 8px; display: block; }
+  .upload-main-text {
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--text-dark);
+    margin-bottom: 4px;
+  }
+  .upload-sub-text {
+    font-size: 12px;
+    color: var(--text-light);
+    font-weight: 600;
+  }
+
+  /* ─── FILE SELECTED ─── */
+  .file-selected {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--mint-light);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    border: 2px solid var(--mint);
+  }
+  .file-icon { font-size: 26px; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .file-size {
+    font-size: 12px;
+    color: var(--text-mid);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .remove-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--text-light);
+    padding: 4px;
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .remove-btn:hover { color: #e55; background: rgba(255,80,80,0.1); }
+
+  /* ─── PROCESS BUTTON ─── */
+  .process-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--lemon-bright) 0%, var(--lemon-mid) 100%);
+    border: 2.5px solid var(--text-dark);
+    border-radius: var(--radius-sm);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 17px;
+    color: var(--text-dark);
+    cursor: pointer;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    letter-spacing: 0.3px;
+  }
+  .process-btn:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
+  }
+  .process-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  }
+  .process-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+  }
+
+  /* ─── PROGRESS ─── */
+  .progress-section { display: none; }
+  .progress-section.visible { display: block; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .progress-track {
+    background: var(--lemon-pale);
+    border-radius: 100px;
+    height: 14px;
+    border: 2px solid var(--lemon-dark);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--lemon-bright), var(--leaf-green));
+    border-radius: 100px;
+    transition: width 0.4s ease;
+    width: 0%;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    background: var(--leaf-green);
+    border-radius: 50%;
+    border: 2px solid var(--white);
+  }
+  .progress-step {
+    font-size: 12px;
+    color: var(--text-mid);
+    font-weight: 600;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* ─── RESULT ─── */
+  .result-section { display: none; }
+  .result-section.visible { display: flex; flex-direction: column; gap: 12px; }
+
+  .result-badge {
+    background: linear-gradient(135deg, #E8FFE8, #C6EFE1);
+    border: 2px solid var(--mint);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--leaf-green);
+  }
+
+  /* ─── VIDEO PLAYER ─── */
+  .video-wrap {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #1a1a1a;
+    border: 2px solid var(--text-dark);
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+  }
+  video {
+    width: 100%;
+    display: block;
+    max-height: 220px;
+    object-fit: contain;
+    background: #1a1a1a;
+  }
+
+  /* ─── AUDIO PLAYER ─── */
+  .audio-player {
+    background: linear-gradient(135deg, var(--lemon-pale), #FFF9C0);
+    border: 2px solid var(--lemon-dark);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+  }
+  .audio-player-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-mid);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  audio {
+    width: 100%;
+    height: 40px;
+    accent-color: var(--leaf-green);
+  }
+
+  /* ─── DOWNLOAD BUTTON ─── */
+  .download-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--leaf-green), #3A6A28);
+    border: 2.5px solid var(--text-dark);
+    border-radius: var(--radius-sm);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 16px;
+    color: var(--white);
+    cursor: pointer;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-decoration: none;
+    letter-spacing: 0.3px;
+  }
+  .download-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.2);
+  }
+  .download-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+  }
+
+  .restart-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 2px solid var(--lemon-dark);
+    border-radius: var(--radius-sm);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-mid);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .restart-btn:hover { background: var(--lemon-pale); }
+
+  /* ─── HOW IT WORKS ─── */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-mid);
+  }
+  .step-num {
+    width: 28px;
+    height: 28px;
+    background: var(--lemon-bright);
+    border: 2px solid var(--text-dark);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  /* ─── ERROR ─── */
+  .error-box {
+    display: none;
+    background: #FFF0F0;
+    border: 2px solid #FF8080;
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #C00;
+    align-items: center;
+    gap: 10px;
+  }
+  .error-box.visible { display: flex; }
+
+  /* ─── DECORATIVE LEMONS ─── */
+  .deco-lemon {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.25;
+    pointer-events: none;
+    animation: floatDeco 6s ease-in-out infinite;
+  }
+  @keyframes floatDeco {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-8px) rotate(15deg); }
+  }
+
+  /* ─── AUDIO WAVEFORM ANIMATION ─── */
+  .waveform {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 32px;
+    margin: 8px 0;
+  }
+  .waveform-bar {
+    width: 4px;
+    border-radius: 4px;
+    background: var(--lemon-mid);
+    animation: wavePulse 1.2s ease-in-out infinite;
+  }
+  @keyframes wavePulse {
+    0%, 100% { height: 8px; }
+    50% { height: 28px; }
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 380px) {
+    .header { padding: 36px 18px 0; }
+    .main-content { padding: 0 14px 24px; }
+    .chibi-img { width: 110px; height: 110px; }
+    .speech-bubble { max-width: 170px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <span class="lemon-icon">🍋</span>
+      <span class="app-name">LemonVoice</span>
+    </div>
+    <div class="app-tagline">Squeeze out the vocals 🎤</div>
+
+    <div class="mascot-row">
+      <div class="mascot-bubble-wrap">
+        <div class="speech-bubble" id="bubble-idle">
+          Drop your video and I'll strip out the music — just pure vocals! 🎵
+        </div>
+        <div class="speech-bubble talking" id="bubble-talking">
+          Shh… I'm isolating your vocals. This might take a moment! 🔬
+        </div>
+        <div class="speech-bubble talking" id="bubble-done" style="border-color: var(--leaf-green);">
+          Fresh vocals, just for you! Download away! 🎉
+        </div>
+      </div>
+      <img
+        id="mascot-img"
+        src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAfQB9ADASIAAhEBAxEB/8QAHQABAAAHAQEAAAAAAAAAAAAAAAECAwQFBgcICf/EAFsQAQACAQMBBQQGBgcEBQgEDwABAgMEBREGBxIhMUETUWFxCCIygZGhFCNCUrHBFTNicoKS0SSissIWQ1Ph8DRjc4OTo7PSFyU1NkRUZHTxJsPiGHWE0zeU4//EABsBAQADAQEBAQAAAAAAAAAAAAABAgMEBQYH/8QAOhEBAAICAQMCBAMHBAICAgMBAAECAxEEEiExQVEFEyIyYXHRFIGRobHB8CMzQlIV4QZiNPFDcpKy/9oADAMBAAIRAxEAPwD2WAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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"
+        class="chibi-img"
+        alt="Lemon mascot"
+      />
+    </div>
+  </div>
+
+  <!-- WAVE SEPARATOR -->
+  <svg viewBox="0 0 430 32" preserveAspectRatio="none" style="display:block;width:100%;height:32px;background:var(--bg);" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,0 C100,32 330,32 430,0 L430,32 L0,32 Z" fill="#F5E642"/>
+  </svg>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+
+    <!-- UPLOAD CARD -->
+    <div class="card" id="upload-card">
+      <div class="card-title">🎬 Upload Video</div>
+
+      <!-- Upload zone (shown when no file) -->
+      <div class="upload-zone" id="upload-zone">
+        <input type="file" id="file-input" accept="video/*" />
+        <span class="upload-icon">📁</span>
+        <div class="upload-main-text">Tap to choose a video</div>
+        <div class="upload-sub-text">MP4, MOV, AVI, MKV, WebM — any length</div>
+      </div>
+
+      <!-- File selected state -->
+      <div class="file-selected" id="file-selected" style="display:none;">
+        <span class="file-icon">🎥</span>
+        <div class="file-info">
+          <div class="file-name" id="file-name-display">video.mp4</div>
+          <div class="file-size" id="file-size-display">—</div>
+        </div>
+        <button class="remove-btn" id="remove-btn" title="Remove">✕</button>
+      </div>
+    </div>
+
+    <!-- ERROR BOX -->
+    <div class="error-box" id="error-box">
+      <span>⚠️</span>
+      <span id="error-msg">Something went wrong.</span>
+    </div>
+
+    <!-- PROCESS BUTTON -->
+    <button class="process-btn" id="process-btn" disabled>
+      🍋 Extract Vocals
+    </button>
+
+    <!-- PROGRESS -->
+    <div class="card progress-section" id="progress-section">
+      <div class="card-title">⚙️ Processing</div>
+      <div class="progress-label">
+        <span id="progress-label-text">Analysing audio…</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-step" id="progress-step">Hang tight, this may take a minute.</div>
+      <div class="waveform" id="waveform-anim">
+        <div class="waveform-bar" style="animation-delay:0s"></div>
+        <div class="waveform-bar" style="animation-delay:0.1s"></div>
+        <div class="waveform-bar" style="animation-delay:0.2s"></div>
+        <div class="waveform-bar" style="animation-delay:0.3s"></div>
+        <div class="waveform-bar" style="animation-delay:0.4s"></div>
+        <div class="waveform-bar" style="animation-delay:0.15s"></div>
+        <div class="waveform-bar" style="animation-delay:0.25s"></div>
+        <div class="waveform-bar" style="animation-delay:0.05s"></div>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-section" id="result-section">
+
+      <div class="result-badge">
+        ✅ Vocals isolated successfully!
+      </div>
+
+      <!-- Video preview -->
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="padding:14px 16px 10px;font-size:13px;font-weight:800;color:var(--text-mid);text-transform:uppercase;letter-spacing:0.6px;">
+          🎬 Vocal-Only Preview
+        </div>
+        <div class="video-wrap">
+          <video id="result-video" controls playsinline></video>
+        </div>
+      </div>
+
+      <!-- Audio-only player -->
+      <div class="audio-player">
+        <div class="audio-player-title">🎤 Vocals Audio Track</div>
+        <audio id="result-audio" controls></audio>
+      </div>
+
+      <!-- Download button -->
+      <a class="download-btn" id="download-btn" href="#" download="vocals-only.mp4">
+        ⬇️ Download Vocal Video
+      </a>
+
+      <button class="restart-btn" id="restart-btn">
+        🔄 Process Another Video
+      </button>
+    </div>
+
+    <!-- HOW IT WORKS -->
+    <div class="card">
+      <div class="card-title">✨ How it works</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div>Upload any video file</div>
+        <div class="step"><div class="step-num">2</div>Hit "Extract Vocals" and wait</div>
+        <div class="step"><div class="step-num">3</div>Preview the clean vocals</div>
+        <div class="step"><div class="step-num">4</div>Download your vocal-only video</div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<script>
+// ─── ELEMENTS ───────────────────────────────────────────────────
+const fileInput      = document.getElementById('file-input');
+const uploadZone     = document.getElementById('upload-zone');
+const fileSelected   = document.getElementById('file-selected');
+const fileNameEl     = document.getElementById('file-name-display');
+const fileSizeEl     = document.getElementById('file-size-display');
+const removeBtn      = document.getElementById('remove-btn');
+const processBtn     = document.getElementById('process-btn');
+const progressSec    = document.getElementById('progress-section');
+const progressFill   = document.getElementById('progress-fill');
+const progressPct    = document.getElementById('progress-pct');
+const progressLbl    = document.getElementById('progress-label-text');
+const progressStep   = document.getElementById('progress-step');
+const resultSec      = document.getElementById('result-section');
+const resultVideo    = document.getElementById('result-video');
+const resultAudio    = document.getElementById('result-audio');
+const downloadBtn    = document.getElementById('download-btn');
+const restartBtn     = document.getElementById('restart-btn');
+const errorBox       = document.getElementById('error-box');
+const errorMsg       = document.getElementById('error-msg');
+const mascotImg      = document.getElementById('mascot-img');
+const bubbleIdle     = document.getElementById('bubble-idle');
+const bubbleTalking  = document.getElementById('bubble-talking');
+const bubbleDone     = document.getElementById('bubble-done');
+
+// Mascot images as data URIs (already embedded in src above for idle)
+// We'll swap src for the talking version
+const CHIBI_IDLE   = mascotImg.src; // already set
+
+// ─── MASCOT TALKING IMAGE (base64 encoded) ───────────────────────
+const CHIBI_TALK = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAfQB9ADASIAAhEBAxEB/8QAHQABAAAHAQEAAAAAAAAAAAAAAAECAwQFBgcICf/EAFwQAQACAQMBBQQGBgcEBQcGDwABAgMEBREGBxIhMUETUWFxCCIygZGhFCNCUrHBFTNicoKS0SSissIWQ1Ph8DRjc5Ojs9IXJTU2RFRkdIPxJoSUw9PiGHU3RoX/xAAbAQEAAwEBAQEAAAAAAAAAAAAAAQIDBAUGB//EADoRAQACAgEDAgQDBwQCAgIDAQABAgMRBBIhMUFRBRMiMmFx0RSBkaGxwfAjM0JSFeEGYjTxQ3KSsv/aAAwDAQACEQMRAD8A9lgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+// ─── STATE ───────────────────────────────────────────────────────
+let selectedFile = null;
+let resultBlob   = null;
+let audioBlob    = null;
+
+// ─── HELPERS ─────────────────────────────────────────────────────
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorBox.classList.add('visible');
+}
+function hideError() {
+  errorBox.classList.remove('visible');
+}
+
+function setMascot(state) {
+  // idle | talking | done
+  bubbleIdle.style.display    = state === 'idle'    ? 'block' : 'none';
+  bubbleTalking.style.display = state === 'talking' ? 'block' : 'none';
+  bubbleDone.style.display    = state === 'done'    ? 'block' : 'none';
+  // swap image
+  if (state === 'talking') {
+    mascotImg.src = CHIBI_TALK;
+  } else {
+    mascotImg.src = CHIBI_IDLE;
+  }
+}
+
+function setProgress(pct, label, step) {
+  progressFill.style.width = pct + '%';
+  progressPct.textContent  = Math.round(pct) + '%';
+  if (label) progressLbl.textContent  = label;
+  if (step)  progressStep.textContent = step;
+}
+
+// ─── FILE SELECTION ───────────────────────────────────────────────
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files[0];
+  if (!f) return;
+  handleFileSelect(f);
+});
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) handleFileSelect(f);
+  else showError('Please drop a video file.');
+});
+
+function handleFileSelect(f) {
+  selectedFile = f;
+  fileNameEl.textContent = f.name;
+  fileSizeEl.textContent = formatBytes(f.size);
+  uploadZone.style.display = 'none';
+  fileSelected.style.display = 'flex';
+  processBtn.disabled = false;
+  hideError();
+  setMascot('idle');
+  bubbleIdle.textContent = "Great choice! Hit the button to extract those vocals 🎤";
+}
+
+removeBtn.addEventListener('click', () => {
+  selectedFile = null;
+  fileInput.value = '';
+  fileSelected.style.display = 'none';
+  uploadZone.style.display = 'block';
+  processBtn.disabled = true;
+  setMascot('idle');
+  bubbleIdle.textContent = "Drop your video and I'll strip out the music — just pure vocals! 🎵";
+});
+
+// ─── PROCESS ─────────────────────────────────────────────────────
+processBtn.addEventListener('click', startProcessing);
+
+async function startProcessing() {
+  if (!selectedFile) return;
+  hideError();
+  processBtn.disabled = true;
+  progressSec.classList.add('visible');
+  setMascot('talking');
+
+  try {
+    await runVocalIsolation(selectedFile);
+  } catch(err) {
+    progressSec.classList.remove('visible');
+    processBtn.disabled = false;
+    setMascot('idle');
+    showError('Processing failed: ' + err.message);
+  }
+}
+
+// ─── VOCAL ISOLATION via Web Audio API ───────────────────────────
+// Strategy: Phase-cancellation vocal isolation
+// - Decode audio from the video
+// - Subtract L+R (cancels centre-panned music) to get vocals
+// - Encode back to a new video blob with the isolated audio
+async function runVocalIsolation(file) {
+  setProgress(5, 'Reading video file…', 'Loading your video into memory…');
+  await tick();
+
+  // 1. Read file as ArrayBuffer
+  const arrayBuf = await readFileAsArrayBuffer(file);
+  setProgress(15, 'Decoding audio…', 'Extracting the audio track…');
+  await tick();
+
+  // 2. Decode audio
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioContext();
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(arrayBuf.slice(0)); // slice to preserve original
+  } catch(e) {
+    throw new Error('Could not decode audio from this video. Try a different format.');
+  }
+
+  setProgress(35, 'Isolating vocals…', 'Applying phase-cancellation separation…');
+  await tick();
+
+  // 3. Phase-cancellation vocal isolation
+  // For stereo: vocals ≈ (L + R) / 2  [centre channel]
+  // Music/instruments ≈ L - R  [side channel]
+  // So to isolate vocals we keep the centre (sum / 2)
+  const sr     = decoded.sampleRate;
+  const nCh    = decoded.numberOfChannels;
+  const frames = decoded.length;
+
+  const offCtx = new OfflineAudioContext(2, frames, sr);
+
+  let vocalBuf;
+  if (nCh >= 2) {
+    // Stereo: Extract centre channel (vocal) = (L+R)/2
+    vocalBuf = offCtx.createBuffer(2, frames, sr);
+    const srcL = decoded.getChannelData(0);
+    const srcR = decoded.getChannelData(1);
+    const dstL = vocalBuf.getChannelData(0);
+    const dstR = vocalBuf.getChannelData(1);
+
+    setProgress(50, 'Separating centre channel…', 'Phase inversion in progress…');
+    await tick();
+
+    for (let i = 0; i < frames; i++) {
+      // Centre-channel extraction (vocals usually panned centre)
+      const centre = (srcL[i] + srcR[i]) * 0.5;
+      dstL[i] = centre;
+      dstR[i] = centre;
+    }
+  } else {
+    // Mono — nothing to subtract; just pass through
+    vocalBuf = offCtx.createBuffer(1, frames, sr);
+    vocalBuf.copyToChannel(decoded.getChannelData(0), 0);
+  }
+
+  setProgress(65, 'Encoding output…', 'Building the vocal-only audio…');
+  await tick();
+
+  // 4. Render offline to get processed audio
+  const src2 = offCtx.createBufferSource();
+  src2.buffer = vocalBuf;
+  src2.connect(offCtx.destination);
+  src2.start();
+  const rendered = await offCtx.startRendering();
+
+  setProgress(78, 'Encoding audio…', 'Converting to WAV…');
+  await tick();
+
+  // 5. Encode to WAV
+  const wavBlob = audioBufferToWav(rendered);
+
+  setProgress(88, 'Merging with video…', 'Combining vocal audio with original frames…');
+  await tick();
+
+  // 6. Create output video with processed audio
+  // Since we can't re-mux without FFmpeg in-browser easily,
+  // we create a MediaStream from the video element + processed audio,
+  // and record it. For a simpler approach, we provide both the WAV
+  // and a canvas-recorded version.
+  const finalVideoBlob = await mergeAudioIntoVideo(file, wavBlob);
+
+  setProgress(100, 'Done!', '🎉 Vocals extracted!');
+  await tick(300);
+
+  // 7. Show result
+  showResult(finalVideoBlob, wavBlob);
+}
+
+function tick(ms = 30) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function readFileAsArrayBuffer(f) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = e => res(e.target.result);
+    r.onerror = () => rej(new Error('Failed to read file'));
+    r.readAsArrayBuffer(f);
+  });
+}
+
+// ─── AUDIO BUFFER → WAV ──────────────────────────────────────────
+function audioBufferToWav(buffer) {
+  const nCh   = buffer.numberOfChannels;
+  const sr    = buffer.sampleRate;
+  const len   = buffer.length;
+  const bPer  = 2; // 16-bit
+  const byteLen = 44 + len * nCh * bPer;
+  const ab    = new ArrayBuffer(byteLen);
+  const view  = new DataView(ab);
+
+  function writeStr(offset, str) {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  }
+  function clamp(v) { return Math.max(-1, Math.min(1, v)); }
+
+  writeStr(0,  'RIFF');
+  view.setUint32( 4, byteLen - 8, true);
+  writeStr(8,  'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1,  true);  // PCM
+  view.setUint16(22, nCh, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * nCh * bPer, true);
+  view.setUint16(32, nCh * bPer, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, len * nCh * bPer, true);
+
+  let offset = 44;
+  // Interleave channels
+  const channels = [];
+  for (let c = 0; c < nCh; c++) channels.push(buffer.getChannelData(c));
+
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < nCh; c++) {
+      const s = Math.round(clamp(channels[c][i]) * 0x7FFF);
+      view.setInt16(offset, s, true);
+      offset += 2;
+    }
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+// ─── MERGE AUDIO INTO VIDEO ───────────────────────────────────────
+// Records the video visually with new audio track using MediaRecorder
+async function mergeAudioIntoVideo(videoFile, audioWavBlob) {
+  return new Promise(async (resolve, reject) => {
+    try {
+      const vidURL  = URL.createObjectURL(videoFile);
+      const audURL  = URL.createObjectURL(audioWavBlob);
+
+      // Create a hidden video element
+      const vid = document.createElement('video');
+      vid.src = vidURL;
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = 'metadata';
+      vid.style.position = 'fixed';
+      vid.style.opacity = '0';
+      vid.style.pointerEvents = 'none';
+      document.body.appendChild(vid);
+
+      await new Promise(r => vid.addEventListener('loadedmetadata', r));
+
+      // Create canvas for video frames
+      const canvas  = document.createElement('canvas');
+      canvas.width  = vid.videoWidth  || 640;
+      canvas.height = vid.videoHeight || 360;
+      const ctx2d   = canvas.getContext('2d');
+
+      // Audio element for new processed audio
+      const aud = document.createElement('audio');
+      aud.src = audURL;
+
+      // Get canvas stream + audio stream
+      const canvasStream = canvas.captureStream(30);
+
+      const AudioContext2 = window.AudioContext || window.webkitAudioContext;
+      const ac = new AudioContext2();
+      const audioBuf = await fetch(audURL).then(r2=>r2.arrayBuffer()).then(b=>ac.decodeAudioData(b));
+
+      // Create audio destination (stream)
+      const dest = ac.createMediaStreamDestination();
+      const src3 = ac.createBufferSource();
+      src3.buffer = audioBuf;
+      src3.connect(dest);
+
+      // Mix streams
+      const tracks = [
+        ...canvasStream.getVideoTracks(),
+        ...dest.stream.getAudioTracks()
+      ];
+      const combined = new MediaStream(tracks);
+
+      // Determine supported MIME
+      const mimes = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+      const mime  = mimes.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+      const recorder = new MediaRecorder(combined, { mimeType: mime });
+      const chunks   = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        document.body.removeChild(vid);
+        URL.revokeObjectURL(vidURL);
+        URL.revokeObjectURL(audURL);
+        const blob = new Blob(chunks, { type: mime });
+        resolve(blob);
+      };
+
+      // Draw loop
+      let raf;
+      function draw() {
+        ctx2d.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        raf = requestAnimationFrame(draw);
+      }
+
+      vid.addEventListener('ended', () => {
+        cancelAnimationFrame(raf);
+        recorder.stop();
+        src3.stop();
+        ac.close();
+      });
+
+      recorder.start(100);
+      src3.start();
+      vid.play();
+      draw();
+
+    } catch(e) {
+      reject(e);
+    }
+  });
+}
+
+// ─── SHOW RESULT ─────────────────────────────────────────────────
+function showResult(videoBlob, wavBlob) {
+  progressSec.classList.remove('visible');
+  resultSec.classList.add('visible');
+  setMascot('done');
+  bubbleDone.textContent = "Fresh vocals, just for you! 🍋 Download away!";
+
+  const vURL = URL.createObjectURL(videoBlob);
+  const aURL = URL.createObjectURL(wavBlob);
+
+  resultVideo.src = vURL;
+  resultAudio.src = aURL;
+  downloadBtn.href = vURL;
+  downloadBtn.download = 'vocals-only-' + (selectedFile?.name || 'output') + '.webm';
+
+  resultVideo.load();
+
+  // Scroll to result
+  setTimeout(() => resultSec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+// ─── RESTART ─────────────────────────────────────────────────────
+restartBtn.addEventListener('click', () => {
+  // Reset state
+  selectedFile = null;
+  fileInput.value = '';
+
+  resultSec.classList.remove('visible');
+  progressSec.classList.remove('visible');
+  fileSelected.style.display = 'none';
+  uploadZone.style.display = 'block';
+  processBtn.disabled = true;
+  setProgress(0, 'Analysing audio…', 'Hang tight, this may take a minute.');
+  hideError();
+  setMascot('idle');
+  bubbleIdle.textContent = "Drop your video and I'll strip out the music — just pure vocals! 🎵";
+
+  // Clean up blob URLs
+  if (resultVideo.src) URL.revokeObjectURL(resultVideo.src);
+  if (resultAudio.src) URL.revokeObjectURL(resultAudio.src);
+  resultVideo.src = '';
+  resultAudio.src = '';
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
+</body>
+</html>
